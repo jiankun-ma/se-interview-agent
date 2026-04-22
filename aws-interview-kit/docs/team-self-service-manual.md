@@ -27,7 +27,7 @@
 在仓库根目录执行：
 
 ```bash
-cd 面试/aws-interview-kit
+cd se-interview-agent/aws-interview-kit
 chmod +x scripts/*.sh
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 ```
@@ -50,7 +50,7 @@ instance_type = "t3.2xlarge"
 ## 4. 开通环境（谁用谁开）
 
 ```bash
-cd 面试/aws-interview-kit
+cd se-interview-agent/aws-interview-kit
 ./scripts/provision_interview_env.sh --auto-approve
 ```
 
