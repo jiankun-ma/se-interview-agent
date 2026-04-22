@@ -1,5 +1,7 @@
 # se-interview-agent
 
+[中文](README.md) | [English](README.en.md)
+
 Alluxio SE 面试实操仓库：把题目文档转成可执行面试流程，支持一键开通 3 台 AWS 节点、统一评分、候选人引导和面试后清理。
 
 ## 仓库内容
@@ -50,6 +52,20 @@ instance_type = "t3.2xlarge"
 
 ```bash
 ./scripts/post_interview_cleanup.sh --auto-approve
+```
+
+## 标准流程图（开通 -> 执行 -> 回收）
+
+```mermaid
+flowchart TD
+	A[准备凭证和 tfvars] --> B[执行 provision_interview_env.sh]
+	B --> C[核验 3 台节点和 SSH]
+	C --> D[发放候选人任务文档]
+	D --> E[候选人执行任务 1-5]
+	E --> F[面试官按评分卡记录证据]
+	F --> G[可选：inject_faults.sh 注入故障]
+	G --> H[执行 post_interview_cleanup.sh]
+	H --> I[核验资源销毁和本地状态清理]
 ```
 
 ## 常用命令
