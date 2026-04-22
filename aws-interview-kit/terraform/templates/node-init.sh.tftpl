@@ -1,0 +1,73 @@
+#!/bin/bash
+set -euxo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+hostnamectl set-hostname ${hostname}
+
+cat >/etc/hosts <<'EOF_HOSTS'
+127.0.0.1 localhost
+127.0.1.1 ${hostname}
+
+${hosts_block}
+EOF_HOSTS
+
+apt-get update
+apt-get install -y \
+  openjdk-11-jdk \
+  openjdk-17-jdk \
+  python3 \
+  python3-pip \
+  docker.io \
+  containerd \
+  git \
+  iproute2 \
+  fio \
+  stress-ng \
+  iperf3 \
+  jq \
+  unzip \
+  curl \
+  wget \
+  awscli
+
+if [[ -n "${extra_apt_packages}" ]]; then
+  apt-get install -y ${extra_apt_packages}
+fi
+
+systemctl enable --now docker
+systemctl enable --now containerd
+
+mkdir -p /data /opt/alluxio-test /opt/pkg /data/models/qwen
+
+if ! blkid ${mount_device}; then
+  mkfs.ext4 -F ${mount_device}
+fi
+
+if ! grep -q '^${mount_device} ' /etc/fstab; then
+  echo '${mount_device} /data ext4 defaults,nofail 0 2' >> /etc/fstab
+fi
+
+mount -a
+chown -R ubuntu:ubuntu /data /opt/alluxio-test /opt/pkg
+
+download_bundle() {
+  local uri="$1"
+  local target_dir="$2"
+
+  if [[ -n "$uri" ]]; then
+    aws s3 cp "$uri" /tmp/interview-bundle.tgz
+    tar -xzf /tmp/interview-bundle.tgz -C "$target_dir"
+    rm -f /tmp/interview-bundle.tgz
+  fi
+}
+
+download_bundle "${alluxio_bundle_s3_uri}" /opt/alluxio-test
+download_bundle "${runai_bundle_s3_uri}" /opt/alluxio-test
+download_bundle "${model_bundle_s3_uri}" /data/models/qwen
+
+cat >/etc/profile.d/alluxio-interview.sh <<'EOF_PROFILE'
+export JAVA11_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export JAVA17_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+export PATH=$PATH:/opt/alluxio-test/bin
+EOF_PROFILE
